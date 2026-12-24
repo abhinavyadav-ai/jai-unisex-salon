@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Jai Unisex Salon
 
-## Getting Started
+Full-stack Progressive Web App (PWA) and salon operations platform for **Jai Unisex Salon** (`7:00 AM – 9:00 PM` IST daily) — featuring instant slot booking, a haircut & beard styles lookbook, beauty products shop with VIP membership, live AI crowd wait-time tracking, digital/thermal invoicing, and an owner POS & analytics dashboard.
 
-First, run the development server:
+## App Preview
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+| Welcome Screen | Quick Onboarding |
+| :---: | :---: |
+| ![Jai Unisex Salon Welcome Screen](./docs/screenshots/welcome-screen.jpg) | ![Jai Unisex Salon Onboarding Modal](./docs/screenshots/onboarding-modal.png) |
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Key Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Customer Booking & Persistent Onboarding (`/`, `/welcome`, `/book/[id]`):** Two-step full-screen welcome gate (`90-day` HttpOnly customer session cookie), dynamic `07:00 AM – 09:00 PM` IST 30-minute slot picker with `Morning 7–12`, `Afternoon 12–5`, and `Evening 5–9` filters, add-ons, and 1-tap WhatsApp confirmation/cancellation links.
+- **Haircut & Beard Lookbook (`/styles`):** Filterable style cards by category and face shape with full-screen `"Show to Barber"` reference sheets.
+- **Beauty Products Shop & VIP Club (`/shop`, `/profile`):** Product catalog, coupon/birthday/referral discounts, cart checkout, order tracking, and VIP pass support.
+- **Live AI Crowd Counter (`/camera`, `/api/crowd/stream`):** Browser webcam occupancy detection via `@tensorflow/tfjs` + `@tensorflow-models/coco-ssd` streaming real-time wait estimates over Server-Sent Events (SSE).
+- **Admin Dashboard & 2-Tap Walk-In POS (`/admin`):** Role-protected owner portal featuring unified Online + Offline revenue charts, 2-tap Cash/UPI POS billing, cash-box reconciliation, No-Show tracking, catalog management, and customizable salon branding.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech Stack
 
-## Learn More
+- **Framework:** Next.js 16 (App Router, React 19, TypeScript)
+- **Styling & Motion:** Tailwind CSS v4, Lenis smooth scrolling, Animate UI (`@animate-ui/react` + `motion`)
+- **Database & ORM:** Prisma (`SQLite` for local development, `PostgreSQL` via Docker Compose)
+- **Auth & Security:** `jose` JWT HttpOnly cookies, `bcryptjs`, `zod`, HMAC-SHA256 signed booking action tokens
 
-To learn more about Next.js, take a look at the following resources:
+## Local Setup
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2. **Configure environment variables:**
+   Copy `.env.example` to `.env` and fill in your values:
+   ```bash
+   cp .env.example .env
+   ```
 
-## Deploy on Vercel
+3. **Push Prisma schema & seed sample data:**
+   ```bash
+   npx prisma db push
+   npx prisma db seed
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+4. **Start the development server:**
+   ```bash
+   npm run dev
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
