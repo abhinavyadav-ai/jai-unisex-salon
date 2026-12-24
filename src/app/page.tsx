@@ -1,69 +1,156 @@
-import Image from "next/image";
+import React, { Suspense } from "react";
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { prismaRead, prismaWrite } from "@/lib/db";
+import { computeCrowdSummary } from "@/lib/crowd";
+import { resolveCustomerFromSession } from "@/lib/customerSession";
+import { listCombos, listSpecialists } from "@/modules/booking/service";
+import { listProducts } from "@/modules/inventory-shipping/service";
+import { listStyleDesigns } from "@/modules/styles/service";
+import { getSalonConfig } from "@/modules/config/service";
+import {
+  buildFaqSchema,
+  buildHairSalonSchema,
+  buildStylistPersonSchemas,
+} from "@/lib/seoSchema";
+import { HomeClient } from "@/components/HomeClient";
+import { WelcomeGate } from "@/components/WelcomeGate";
+import HomeLoading from "@/app/loading";
 
-export default function Home() {
+export async function generateMetadata(): Promise<Metadata> {
+  await connection();
+  const config = await getSalonConfig();
+  return {
+    title: `${config.salonName} — Haircuts ₹60, Live Crowd & 7 AM–9 PM Booking`,
+    description:
+      "Visit Jai Unisex Salon open 7 AM–9 PM daily. Boys Haircut ₹60, facials, hair spa, live AI chair wait tracker, and instant online slot booking.",
+    alternates: {
+      canonical: "/",
+    },
+  };
+}
+
+async function HomeDataLoader({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  await connection();
+  const [sp, sessionCtx] = await Promise.all([
+    searchParams,
+    resolveCustomerFromSession(),
+  ]);
+
+  const initialTab =
+    sp.tab === "Shop" || sp.tab === "Favorites" || sp.tab === "Profile"
+      ? sp.tab
+      : "Home";
+
+  const [specialists, products, combos, styles, crowdRow, salonConfig, bookings] =
+    await Promise.all([
+      listSpecialists(),
+      listProducts(),
+      listCombos(),
+      listStyleDesigns({ trendingOnly: true }),
+      prismaRead.crowdState.findUnique({ where: { id: "live" } }),
+      getSalonConfig(),
+      sessionCtx.hasActiveSession
+        ? prismaRead.booking.findMany({
+            where: { customerPhone: sessionCtx.customer.phone },
+            select: {
+              id: true,
+              date: true,
+              timeSlot: true,
+              price: true,
+              status: true,
+              customerName: true,
+              specialist: {
+                select: {
+                  id: true,
+                  name: true,
+                  serviceName: true,
+                  image: true,
+                },
+              },
+            },
+            orderBy: { createdAt: "desc" },
+            take: 10,
+          })
+        : Promise.resolve([]),
+    ]);
+
+  const crowdState =
+    crowdRow ??
+    (await prismaWrite.crowdState.create({
+      data: {
+        id: "live",
+        rawCount: 4,
+        staffCount: 2,
+        manualOverride: false,
+        overrideWaiting: 2,
+        cameraActive: false,
+      },
+    }));
+
+  const c = sessionCtx.customer;
+  const schemas = [
+    buildHairSalonSchema(salonConfig, specialists),
+    buildFaqSchema(),
+    ...buildStylistPersonSchemas(salonConfig, specialists),
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas) }}
+      />
+      <WelcomeGate hasSession={sessionCtx.hasActiveSession} config={salonConfig}>
+        <HomeClient
+          key={`${sessionCtx.hasActiveSession ? "auth" : "guest"}-${c.id}`}
+          initialTab={initialTab}
+          initialHasSession={sessionCtx.hasActiveSession}
+          initialSpecialists={specialists}
+          initialProducts={products}
+          initialCombos={combos}
+          initialStyles={styles}
+          initialCrowd={computeCrowdSummary(crowdState)}
+          initialBookings={bookings}
+          initialSettings={{
+            googleReviewUrl: salonConfig.googleReviewUrl,
+            happyHourDiscount: salonConfig.happyHourDiscount,
+          }}
+          initialConfig={salonConfig}
+          initialCustomer={{
+            id: c.id,
+            name: c.name,
+            phone: c.phone,
+            email: c.email,
+            avatarUrl: c.avatarUrl,
+            gender: c.gender,
+            birthMonth: c.birthMonth,
+            preferredSpecialistId: c.preferredSpecialistId,
+            groomingNotes: c.groomingNotes,
+            deliveryAddress: c.deliveryAddress,
+            loyaltyPoints: c.loyaltyPoints,
+            referralCode: c.referralCode,
+            isVipMember: c.isVipMember,
+            vipExpiresAt: c.vipExpiresAt?.toISOString() ?? null,
+          }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </WelcomeGate>
+    </>
+  );
+}
+
+export default function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  return (
+    <Suspense fallback={<HomeLoading />}>
+      <HomeDataLoader searchParams={searchParams} />
+    </Suspense>
   );
 }

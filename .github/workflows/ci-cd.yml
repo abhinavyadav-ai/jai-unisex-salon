@@ -1,0 +1,50 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: "file:./prisma/dev.db"
+      DATABASE_READ_URL: "file:./prisma/dev.db"
+      JWT_SECRET: "ci-cd-jwt-secret-key-at-least-32-chars"
+      CAMERA_SECRET: "jai-camera-secret-2026"
+      NEXT_PUBLIC_CAMERA_SECRET: "jai-camera-secret-2026"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate & generate Prisma client
+        run: npx prisma validate && npx prisma generate
+
+      - name: Push schema & seed test SQLite database
+        run: npx prisma db push && npx prisma db seed
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Production Next.js build
+        run: npm run build
+
+      - name: Docker multi-stage build check
+        run: |
+          docker build -t jai-unisex-salon:ci .
+          docker build -t jai-crowd-service:ci ./services/crowd-service

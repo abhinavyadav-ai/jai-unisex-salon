@@ -1,0 +1,14 @@
+{
+  "name": "jai-salon-crowd-service",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Standalone real-time camera ingestion and SSE crowd broadcast microservice for Jai Unisex Salon branches",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

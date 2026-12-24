@@ -1,0 +1,327 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("CUSTOMER") // ADMIN | STAFF | CUSTOMER
+  tokenVersion Int      @default(0)
+  phone        String?
+  createdAt    DateTime @default(now())
+
+  @@index([email])
+  @@index([role])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  action     String
+  adminEmail String
+  ip         String
+  details    String?
+  createdAt  DateTime @default(now())
+
+  @@index([adminEmail, createdAt])
+  @@index([createdAt])
+}
+
+model SalonConfig {
+  id                 String   @id @default("default")
+  salonName          String   @default("Jai Unisex Salon")
+  tagline            String   @default("Walk in or book 7 AM–9 PM daily • Fresh blades, clear prices from ₹60")
+  welcomeHeadline    String   @default("Sharp Cuts, Glowing Skin & Zero Waiting")
+  logoUrl            String   @default("/images/icon-512.jpg")
+  welcomeHeroImage   String   @default("/images/welcome-bg.jpg")
+  promoBannerEnabled Boolean  @default(true)
+  promoBannerText    String   @default("Get 20% Off Your Next Haircut!")
+  promoBannerImage   String   @default("/images/promo-banner.jpg")
+  accentColor        String   @default("#F96D24")
+  phone              String   @default("+91 98765 43210")
+  whatsappNumber     String   @default("+91 98765 00001")
+  address            String   @default("Shop 12, Main Market Road, Sector 14")
+  openingTime        String   @default("07:00")
+  closingTime        String   @default("21:00")
+  googleReviewUrl    String   @default("https://g.page/r/jai-unisex-salon/review")
+  categoriesJson     String   @default("[\"All\",\"Hair & Beard\",\"Facial & Skin\",\"Hair Spa & Colour\",\"Ladies & Unisex\",\"Combos\"]")
+  upsellsJson        String   @default("[{\"id\":\"addon-wash\",\"name\":\"Hair Wash & Conditioning\",\"price\":30,\"subtitle\":\"Scalp refresh & blow-dry (10 mins)\"},{\"id\":\"addon-beard\",\"name\":\"Beard Trim & Styling\",\"price\":40,\"subtitle\":\"Precision shaping & razor line (15 mins)\"},{\"id\":\"addon-face\",\"name\":\"Face Massage\",\"price\":100,\"subtitle\":\"Pressure-point cream massage (20 mins)\"}]")
+  happyHourEnabled   Boolean  @default(true)
+  happyHourDiscount  Int      @default(20)
+  happyHourThreshold Int      @default(3)
+  vipEnabled         Boolean  @default(true)
+  vipPrice           Int      @default(299)
+  vipPerks           String   @default("4 Boys Haircuts + 2 Beard Trims + 1 Face Massage + 10% Off Facials & Products")
+  referralEnabled    Boolean  @default(true)
+  referralAmount     Int      @default(100)
+  birthdayEnabled    Boolean  @default(true)
+  birthdayDiscount   Int      @default(25)
+  autoCancelMins     Int      @default(15)
+  advanceAbove       Int      @default(500)
+  requireAdvance     Boolean  @default(false)
+  founderName        String   @default("Jai Verma")
+  founderRole        String   @default("Founder & Master Stylist")
+  founderBio         String   @default("With 12+ years behind the chair in Sector 14, Jai Verma leads Jai Unisex Salon with sterilized instruments, fresh single-use blades for every guest, and transparent pricing starting at ₹60.")
+  founderYearsExp    Int      @default(12)
+  updatedAt          DateTime @updatedAt
+}
+
+model Customer {
+  id                    String    @id @default(cuid())
+  name                  String
+  phone                 String    @unique
+  email                 String?
+  avatarUrl             String    @default("/images/avatar-user.jpg")
+  gender                String    @default("Prefer not to say")
+  birthMonth            Int       @default(11)
+  preferredSpecialistId String?
+  groomingNotes         String?
+  deliveryAddress       String?
+  loyaltyPoints         Int       @default(0)
+  referralCode          String    @unique
+  referredBy            String?
+  lastVisitAt           DateTime  @default(now())
+  isVipMember           Boolean   @default(false)
+  vipExpiresAt          DateTime?
+  noShowCount           Int       @default(0)
+  isBlocked             Boolean   @default(false)
+  createdAt             DateTime  @default(now())
+
+  @@index([phone])
+  @@index([lastVisitAt])
+  @@index([birthMonth])
+}
+
+model ComboPackage {
+  id            String @id
+  title         String
+  description   String
+  price         Int
+  originalPrice Int
+  imageUrl      String
+}
+
+model CrowdAlert {
+  id        String   @id @default(cuid())
+  phone     String
+  notified  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([phone, notified])
+}
+
+model SalonSettings {
+  id                String @id @default("default")
+  googleReviewUrl   String @default("https://g.page/r/jai-unisex-salon/review")
+  happyHourDiscount Int    @default(20)
+}
+
+model Specialist {
+  id           String    @id
+  name         String
+  serviceName  String
+  category     String
+  price        Int
+  duration     String    @default("30 mins")
+  rating       Float     @default(4.7)
+  reviewCount  Int       @default(116)
+  shopName     String    @default("Jai Unisex Salon")
+  image        String
+  bio          String
+  experience   String    @default("6+ yrs")
+  workingHours String    @default("7:00 AM – 9:00 PM")
+  sortOrder    Int       @default(0)
+  isVisible    Boolean   @default(true)
+  isFavorite   Boolean   @default(false)
+  lookbookJson String    @default("[]")
+  bookings     Booking[]
+  reviews      Review[]
+
+  @@index([category, price])
+  @@index([isVisible, sortOrder])
+}
+
+model Review {
+  id           String     @id @default(cuid())
+  specialistId String
+  specialist   Specialist @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+  author       String
+  rating       Int
+  comment      String
+  createdAt    DateTime   @default(now())
+
+  @@index([specialistId, createdAt])
+}
+
+model Product {
+  id          String @id
+  name        String
+  category    String
+  price       Int
+  stock       Int    @default(25)
+  image       String
+  description String
+
+  @@index([category, stock])
+}
+
+model StyleDesign {
+  id                 String   @id @default(cuid())
+  name               String
+  category           String // HAIRCUT | BEARD
+  imageUrl           String
+  barberNotes        String
+  faceShape          String
+  linkedServicePrice Int      @default(60)
+  isTrending         Boolean  @default(false)
+  sortOrder          Int      @default(0)
+  createdAt          DateTime @default(now())
+
+  @@index([category, isTrending])
+}
+
+model Booking {
+  id                 String     @id @default(cuid())
+  invoiceNumber      String?    @unique
+  specialistId       String
+  specialist         Specialist @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+  customerName       String
+  customerPhone      String     @default("+91 98765 43210")
+  date               String
+  timeSlot           String
+  slotTime           String     @default("")
+  price              Int
+  discountApplied    Boolean    @default(false)
+  discountAmount     Int        @default(0)
+  paymentMethod      String     @default("CASH") // CASH | UPI | CARD
+  couponCode         String?
+  addonsJson         String?
+  selectedStyleName  String?
+  selectedStyleImage String?
+  status             String     @default("PENDING_OWNER") // PENDING_OWNER | CONFIRMED | REJECTED | COMPLETED | NO_SHOW | CANCELLED
+  arrivedAt          DateTime?
+  reminderSent       Boolean    @default(false)
+  ownerActionToken   String?    @unique
+  cancelToken        String?    @unique
+  advancePaid        Boolean    @default(false)
+  advanceAmount      Int        @default(0)
+  notes              String?
+  createdAt          DateTime   @default(now())
+
+  @@index([specialistId, slotTime])
+  @@index([status, createdAt])
+  @@index([status, date])
+}
+
+model Order {
+  id              String   @id @default(cuid())
+  invoiceNumber   String?  @unique
+  customerName    String
+  customerPhone   String?
+  deliveryAddress String?
+  itemsJson       String
+  subtotal        Int
+  discount        Int      @default(0)
+  discountAmount  Int      @default(0)
+  total           Int
+  couponCode      String?
+  paymentMethod   String   @default("UPI") // CASH | UPI | CARD
+  paymentStatus   String   @default("PAID") // PAID | PENDING | REFUNDED
+  shippingStatus  String   @default("PICKUP") // PICKUP | PENDING | PACKED | SHIPPED | DELIVERED
+  trackingNote    String?
+  source          String   @default("PWA_SHOP")
+  createdAt       DateTime @default(now())
+
+  @@index([createdAt, paymentStatus])
+  @@index([shippingStatus])
+}
+
+model CashBoxEntry {
+  id          String   @id @default(cuid())
+  date        String   @unique
+  openingCash Int      @default(1000)
+  countedCash Int?
+  notes       String?
+  closedBy    String?
+  updatedAt   DateTime @updatedAt
+}
+
+model CrowdState {
+  id              String   @id @default("live")
+  rawCount        Int      @default(4)
+  staffCount      Int      @default(2)
+  manualOverride  Boolean  @default(false)
+  overrideWaiting Int      @default(0)
+  cameraActive    Boolean  @default(false)
+  updatedAt       DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+
+model CrowdLog {
+  id         String   @id @default(cuid())
+  rawCount   Int
+  waiting    Int
+  recordedAt DateTime @default(now())
+
+  @@index([recordedAt])
+}
+
+model SqlCache {
+  key       String   @id
+  valueJson String
+  expiresAt DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([expiresAt])
+}
+
+model MonthlyStatsCache {
+  id                String   @id @default("current")
+  monthKey          String
+  totalVisitors     Int      @default(0)
+  totalBookings     Int      @default(0)
+  confirmedBookings Int      @default(0)
+  completedBookings Int      @default(0)
+  totalRevenue      Int      @default(0)
+  bookingsRevenue   Int      @default(0)
+  productRevenue    Int      @default(0)
+  ordersCount       Int      @default(0)
+  cashTotal         Int      @default(0)
+  upiTotal          Int      @default(0)
+  cardTotal         Int      @default(0)
+  updatedAt         DateTime @updatedAt
+}
+
+model EventLog {
+  id          String    @id @default(cuid())
+  type        String
+  payloadJson String
+  status      String    @default("PENDING") // PENDING | DELIVERED | FAILED
+  attempts    Int       @default(0)
+  lastError   String?
+  createdAt   DateTime  @default(now())
+  processedAt DateTime?
+
+  @@index([status, createdAt])
+  @@index([type, createdAt])
+}
+
+model CrashLog {
+  id          String   @id @default(cuid())
+  source      String
+  route       String?
+  message     String
+  stack       String?
+  contextJson String?
+  severity    String   @default("ERROR")
+  createdAt   DateTime @default(now())
+
+  @@index([severity, createdAt])
+}
