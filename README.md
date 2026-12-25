@@ -4,9 +4,19 @@ Full-stack Progressive Web App (PWA) and salon operations platform for **Jai Uni
 
 ## App Preview
 
-| Welcome Screen | Quick Onboarding |
+### Customer Mobile PWA
+
+| Welcome Screen | Quick Onboarding | Home Screen |
+| :---: | :---: | :---: |
+| ![Jai Unisex Salon Welcome Screen](./docs/screenshots/welcome-screen.jpg) | ![Jai Unisex Salon Onboarding Modal](./docs/screenshots/onboarding-modal.png) | ![Jai Unisex Salon Home Screen](./docs/screenshots/home-screen.png) |
+
+| Style Lookbook | Slot Booking (`7 AM – 9 PM IST`) |
 | :---: | :---: |
-| ![Jai Unisex Salon Welcome Screen](./docs/screenshots/welcome-screen.jpg) | ![Jai Unisex Salon Onboarding Modal](./docs/screenshots/onboarding-modal.png) |
+| ![Jai Unisex Salon Style Lookbook](./docs/screenshots/styles-lookbook.png) | ![Jai Unisex Salon Slot Booking](./docs/screenshots/booking-screen.png) |
+
+### Admin Dashboard & Analytics
+
+![Jai Unisex Salon Admin Dashboard](./docs/screenshots/admin-dashboard.png)
 
 ## Key Features
 
